@@ -1,6 +1,6 @@
 from datetime import timedelta
 from logs.models import ContextLog
-from .priors import SEIZURE_RISK_PRIORS, SLEEP_HOURS_MAX_RISK, SLEEP_HOURS_NO_RISK, RISK_BAND_ELEVATED_MAX, RISK_BAND_LOW_MAX
+from .priors import SEIZURE_RISK_PRIORS, SLEEP_HOURS_MAX_RISK, SLEEP_HOURS_NO_RISK, RISK_BAND_ELEVATED_MAX, RISK_BAND_LOW_MAX, RISK_BIAS
 import math
 from sklearn.linear_model import LogisticRegression
 import numpy as np
@@ -144,7 +144,7 @@ def predict_risk(user, end_date, window_days=7):
     
     contributions = compute_feature_weighted_sum(features, weights)
     
-    total = sum(contributions.values())
+    total = sum(contributions.values()) + RISK_BIAS
     
     prob = sigmoid(total)
 

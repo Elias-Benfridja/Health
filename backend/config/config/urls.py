@@ -24,7 +24,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('token/', ThrottledTokenObtainPairView.as_view(), name='token'),
     path('token/refresh/', ThrottledTokenRefreshView.as_view(), name='refresh-token'),
-    path('register/', include('user.urls')),
+    path('', include('user.urls')),
     path('logs/', include('logs.urls')),
     path('risk/', include('risk.urls'))
 ]

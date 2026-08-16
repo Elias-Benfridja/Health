@@ -32,7 +32,7 @@ class ContextLog(models.Model):
     sleep_hours = models.FloatField(null=True, blank=True)
     stress_level = models.PositiveSmallIntegerField(validators=[MinValueValidator(1), MaxValueValidator(5)])
     missed_medication = models.BooleanField(default=False)
-    period = models.BooleanField(blank=True, null=True)
+    period = models.BooleanField(blank=True, null=True) # coudnt implement it into ai risk model due to lack of time
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     

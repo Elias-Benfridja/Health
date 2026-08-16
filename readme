@@ -1,0 +1,99 @@
+SeizureLog:
+    A way for people with epilepsy to keep track of their seizures and see the risk of future accurences
+
+Track:
+    Health
+
+inspiration:
+    around 50 million people suffer from seizures globaly and 80% of them live in low-income contries
+    and Invasive EEG-based predictive implant systems (devices that can detect a seizure before hapening)
+    cost from 30000$ - 200000$ making them unaccessible to most people and only a few can afford them what more
+    data focusing on seizures is very limited my site aims to fix that by providing a free and accessible way 
+    to track seizures and try to predict the risk of them happening
+
+What is does:
+    The app uses a sklearn LogisticRegression that takes the user logs and adapts to their data (medication take, sleep, stress) 
+    based on these it tries to make better predictions (return Low/Elevated/High instead of an exact time) at first the model starts with standard weight based on real reaserch 
+    data then after the user fills enough daily and seizure logs that data will be fed to the model and it will start to 
+    adapt to the user so after a few days each user will have model adapted to their condition that gets better each day 
+    as long as they stay consistant with entering the their logs also the user can get a CSV doctor report based
+    on their logs this can help when seeking medical aid
+    (For more info about how the model works read model_description.txt)
+
+Security:
+    The api are isolated for each user
+    password haching
+    jwt auth
+    rate limits
+    DEBUG=False
+    variable put in .env
+
+Tech stack:
+    Django
+    React
+    Auth(django built in User)
+    ML scikit-learn
+
+End ponts:
+    POST /register/ create a new account
+    POST /token/ log in and receive access + refresh JWT tokens 
+    POST /token/refresh/ exchange a refresh token for a new access token
+    GET/PATCH /profile/ view or edit your own profile 
+    GET/POST /logs/seizure/ list your seizure logs or create a new one
+    GET/PATCH/DELETE /logs/seizure/<pk>/ view edit or delete a single seizure log
+    GET/POST /logs/context/ list your daily context log  or create one
+    GET/PATCH/DELETE /logs/context/<pk>/ view edit or delete a single context log
+    GET /logs/report/?start=YYYY-MM-DD&end=YYYY-MM-DD download a CSV doctor report for a date range
+    GET /risk/ get todays risk band probability and top contributing factors
+
+Running locally:
+
+    ### Backend
+
+    ```bash
+    cd backend
+    python -m venv venv
+    source venv/bin/activate        # venv\Scripts\activate on Windows
+    pip install -r requirements.txt
+    ```
+
+    Create a `.env` file in the same directory as `manage.py`:
+
+    ```
+    SECRET_KEY=your-secret-key
+    ```
+
+    Then:
+
+    ```bash
+    python manage.py migrate
+    python manage.py runserver
+    ```
+
+    ### Frontend
+
+    ```bash
+    cd frontend
+    npm install
+    ```
+
+    Create a `.env` file:
+
+    ```
+    VITE_API_URL=http://localhost:8000
+    ```
+
+    Then:
+
+    ```bash
+    npm run dev
+    ```
+Limitations:
+    the prediction is not 100% accurate and it cants detect the seizure before happening in real time
+    since this require around the clock user info like blood presure heart rate ...... it can only try
+    to predict the risk of a seizure happening based on medication sleep and stress
+
+Team:
+    Elias Benfridja
+
+Thank you for reading and good luck to all participants

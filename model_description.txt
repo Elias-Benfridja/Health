@@ -1,0 +1,93 @@
+How the model works
+
+Idea:
+Instead of trying to predict the exact time of a seizure (unsufficient data)
+the app gives a risk band Low / Elevated / High for the next few days plus the top 2 factors driving
+
+
+1- Turning data into numbers
+Every day the user logs context (sleep stress meds) each factor is
+converted to a 0-1 scale so they're all comparable:
+
+  stress_contribution = (stress_level - 1) / 4
+  sleep_contribution   = (NO_RISK_HRS - sleep_hours) / (NO_RISK_HRS - MAX_RISK_HRS)
+  missed_medication     = 1 if missed else 0
+
+These per day numbers are then averaged across a 7-day rolling window to get
+one feature vector representing last week
+
+
+2- Weighing the vectors
+Each factor is multiplied by a weight (based on importance) and summed:
+
+  def compute_feature_weighted_sum(features, weights):
+      total = {}
+      for key, weight in weights.items():
+          total[key] = features[key] * weight
+      return total
+
+For a brand new user with no history the weights come from published
+seizure trigger literature (not exact numbers pulled from one study
+just the correct relative ordering):
+
+  SEIZURE_RISK_PRIORS = {
+      "missed_medication": 1.0,   # strongest, clearest mechanism
+      "sleep_deprivation": 0.85,  # very consistently reported
+      "high_stress": 0.5,         # most commonly reported
+  }
+
+
+3- Getting the probability
+The weighted sum can be any number, so it's squashed into a 0-1 probability
+using the sigmoid function (standard logistic regression math):
+
+  def sigmoid(x):
+      return 1 / (1 + math.exp(-x))
+
+
+4- Return band based on probability
+  def get_risk_band(probability):
+      if probability <= 0.35:
+          return "Low"
+      elif probability <= 0.65:
+          return "Elevated"
+      else:
+          return "High"
+
+The individual weighted contributions from Step 2 are sorted and the top 2
+are shown as top contributing factors
+
+
+5- Presonalization
+Once a user has logged at least 14 days of context and at least 2
+seizure days recorded, the app fits a real logistic regression
+(scikit-learn) on that users own history:
+
+  model = LogisticRegression()
+  model.fit(X, y)   # X = daily features, y = did a seizure happen that day/next day
+
+The fitted personalized weights are then blended with the original
+literature based weights never fully replacing them:
+
+  blended[key] = (1 - alpha) * prior_weight + alpha * fitted_weight
+
+alpha grows as the user logs more data, capped at 0.7 so even a
+long-time users model stays partly anchored to the literature backed
+weights. This is a deliberate safety choice the model becomes more
+personalized over time but never fully abandons the clinically-grounded
+starting point.
+
+If there isn't enough data yet the app simply falls back to the prior-only
+version from steps 1-4 instead of returing fake predictions
+
+6- Bias
+sigmoid(0) = 0.5 a weighted sum of exactly 0 (meaning zero risk) lands at 0.5 probability
+and 0.5 falls inside Elevated band so without correction a perfectly good day full sleep no stress
+medication taken would return Elevated risk which is wrong and undermines trust in the model
+so i added a fixed negative bias/offset to the weighted sum before it goes into the sigmoid
+
+Summary
+Recent sleep/stress/medication patterns are converted into a 0-1 risk
+score using literature informed weights (personalized over time as more
+of the users own data comes in) and the app always explains which
+factors are driving the number.
