@@ -3,7 +3,7 @@ import os
 
 DEBUG = False
 
-ALLOWED_HOSTS = ['yourapp.railway.app']
+ALLOWED_HOSTS = ['health-irsw.onrender.com']
 
 DATABASES = {
     'default': {
@@ -15,3 +15,7 @@ DATABASES = {
         'PORT': os.environ.get('DB_PORT', '5432'),
     }
 }
+
+CORS_ALLOWED_ORIGINS = [
+    'https://health-eta-seven.vercel.app',
+]

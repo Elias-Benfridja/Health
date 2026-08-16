@@ -13,7 +13,8 @@ inspiration:
 
 What is does:
     The app uses a sklearn LogisticRegression that takes the user logs and adapts to their data (medication take, sleep, stress) 
-    based on these it tries to make better predictions (return Low/Elevated/High instead of an exact time) at first the model starts with standard weight based on real reaserch 
+    based on these it tries to make better predictions (return Low/Elevated/High instead of an exact time) and returns biggest
+    contributers to risk at first the model starts with standard weight based on real reaserch 
     data then after the user fills enough daily and seizure logs that data will be fed to the model and it will start to 
     adapt to the user so after a few days each user will have model adapted to their condition that gets better each day 
     as long as they stay consistant with entering the their logs also the user can get a CSV doctor report based
