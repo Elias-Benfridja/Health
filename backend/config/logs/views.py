@@ -33,14 +33,6 @@ class ContextLogListCreateView(generics.ListCreateAPIView):
         return ContextLog.objects.filter(user=self.request.user)
     
     def perform_create(self, serializer):
-        # ContextLog enforces one entry per user per day via a DB-level
-        # UniqueConstraint, which DRF does NOT turn into a serializer
-        # validation error automatically (that only happens for
-        # Meta.unique_together, not Meta.constraints). Without this,
-        # trying to log context for a day you've already logged crashes
-        # with an unhandled 500 IntegrityError instead of a clean 400 --
-        # and whatever the user just changed (e.g. toggling missed
-        # medication) silently fails to save.
         try:
             return serializer.save(user=self.request.user)
         except IntegrityError:
@@ -101,12 +93,6 @@ class DoctorReportView(views.APIView):
 
 
 class ReportSummaryView(views.APIView):
-    """
-    Same date-range summary stats that go into the CSV doctor report
-    (seizure count, medication adherence, average sleep/stress), but as
-    JSON -- so the Insights page can show real numbers up front instead
-    of making the user download the CSV just to see them.
-    """
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
