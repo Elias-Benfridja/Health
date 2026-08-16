@@ -24,7 +24,7 @@ What is does:
 Security:
     The api are isolated for each user
     password haching
-    jwt auth
+    JWT auth
     rate limits
     DEBUG=False
     variable put in .env
@@ -33,7 +33,7 @@ Tech stack:
     Django
     React
     Auth(django built in User)
-    ML scikit-learn
+    ML(scikit-learn)
 
 End ponts:
     POST /register/                        create a new account
@@ -42,12 +42,75 @@ End ponts:
     GET/PATCH /profile/                     view or edit your own profile
     DELETE /account/delete/                 permanently delete your account and all logged data (requires password in body)
     GET/POST /logs/seizure/                 list your seizure logs or create a new one
-    GET/PATCH/DELETE /logs/seizure/<pk>/    view, edit, or delete a single seizure log
+    GET/PATCH/DELETE /logs/seizure/<pk>/    view edit or delete a single seizure log
     GET/POST /logs/context/                 list your daily context logs or create one
     GET/PATCH/DELETE /logs/context/<pk>/    view, edit, or delete a single context log
     GET /logs/report/?start=YYYY-MM-DD&end=YYYY-MM-DD           download a CSV doctor report for a date range
     GET /logs/report/summary/?start=YYYY-MM-DD&end=YYYY-MM-DD   getting back stats to see in app
     GET /risk/?date=YYYY-MM-DD              get a given day risk band probability and top contributing factors
+
+Backend structure:
+    config/
+    config/
+        settings/
+        base.py            shared settings 
+        development.py     DEBUG=True
+        production.py      DEBUG=False, Postgres via env vars, ALLOWED_HOSTS, CORS_ALLOWED_ORIGINS
+        urls.py            /token/ /token/refresh/ user.urls logs.urls risk.urls
+        wsgi.py / asgi.py
+    user/                   accounts: registration, login/profile, account deletion
+        models.py             Profile 
+        signals.py            auto-creates a profile whenever a user is created
+        serialziers.py        UserSerializer, ProfileSerializer
+        views.py              RegisterView, ProfileView, DeleteAccountView, throttled JWT, views
+        urls.py
+    logs/                   the diary: seizures daily context doctor reports
+        models.py             SeizureLog, ContextLog 
+        serializers.py
+        views.py               list/create/edit/delete views DoctorReportView ReportSummaryView
+        reports.py             shared summary stat calculation used by both report views
+        management/commands/
+        seed_demo_data.py    seeds a demo user with 20 context logs + 3 seizure logs for local testing
+        urls.py
+    risk/                   the ML risk engine
+        priors.py              literature based weights risk bands RISK_BIAS personalization thresholds
+        services.py            feature extraction personalization fitting/blending sigmoid predict_risk()
+        views.py                Risk (GET /risk/)
+        urls.py
+    requirements.txt
+    manage.py
+
+Frontend structure:
+    src/
+    main.tsx                 entry point
+    App.tsx                  routes wraps everything in AuthProvider + ProtectedRoute
+    lib/
+        api.ts                 all backend calls, auth, profile, logs, risk, report, account, deletion
+        AuthContext.tsx         auth state login/register/logout token polling
+        ProtectedRoute.tsx      redirects unauthenticated users to /login
+        date.ts                 localToday() shared local-date helper 
+    types/
+        index.ts                 shared TS types: SeizureLog, ContextLog, Profile, RiskResult, DoctorReportSummary
+    pages/
+        LoginPage.tsx / RegisterPage.tsx
+        DashboardPage.tsx        risk status + recent activity + quick log actions
+        LogSeizurePage.tsx / EditSeizurePage.tsx
+        LogContextPage.tsx       daily context form 
+        EditContextPage.tsx
+        ActivityPage.tsx         full diary list with filters
+        DoctorReportPage.tsx     Insights: date, range picker, live stats, CSV download
+        ProfilePage.tsx          Safety: diagnosis, emergency, contact, danger zone (delete account)
+    components/
+        layout/                  AppShell, TopAppBar, BottomNav, SideNav 
+        dashboard/                RiskStatusCard, ActivityTimeline, QuickLogActions
+        diary/                    DiaryEntryCard, FilterBar
+        ui/                       Button, TextField, ToggleRow, Chip, SleepSlider, StressSelector
+                                MetricCard, RiskBadge, Icons
+
+Limitations:
+    the prediction is not 100% accurate and it cants detect the seizure before happening in real time
+    since this require around the clock user info like blood presure heart rate  it can only try
+    to predict the risk of a seizure happening based on medication sleep and stress
 
 Running locally:
 
@@ -91,70 +154,6 @@ Running locally:
     ```bash
     npm run dev
     ```
-Backend structure:
-    config/
-    config/
-        settings/
-        base.py            shared settings 
-        development.py     DEBUG=True
-        production.py      DEBUG=False Postgres via env vars ALLOWED_HOSTS CORS_ALLOWED_ORIGINS
-        urls.py            /token/ /token/refresh/ user.urls logs.urls risk.urls
-        wsgi.py / asgi.py
-    user/                   accounts: registration login/profile account deletion
-        models.py             Profile 
-        signals.py            auto-creates a profile whenever a user is created
-        serialziers.py        UserSerializer ProfileSerializer
-        views.py              RegisterView ProfileView DeleteAccountView throttled JWT views
-        urls.py
-    logs/                   the diary: seizures daily context doctor reports
-        models.py             SeizureLog ContextLog 
-        serializers.py
-        views.py               list/create/edit/delete views DoctorReportView ReportSummaryView
-        reports.py             shared summary stat calculation used by both report views
-        management/commands/
-        seed_demo_data.py    seeds a demo user with 20 context logs + 3 seizure logs for local testing
-        urls.py
-    risk/                   the ML risk engine
-        priors.py              literature based weights risk bands RISK_BIAS personalization thresholds
-        services.py            feature extraction personalization fitting/blending sigmoid predict_risk()
-        views.py                Risk (GET /risk/)
-        urls.py
-    requirements.txt
-    manage.py
-
-Frontend structure:
-    src/
-    main.tsx                 entry point
-    App.tsx                  routes wraps everything in AuthProvider + ProtectedRoute
-    lib/
-        api.ts                 all backend calls auth profile logs risk report account deletion
-        AuthContext.tsx         auth state login/register/logout token polling
-        ProtectedRoute.tsx      redirects unauthenticated users to /login
-        date.ts                 localToday() shared local-date helper 
-    types/
-        index.ts                 shared TS types: SeizureLog ContextLog Profile RiskResult DoctorReportSummary
-    pages/
-        LoginPage.tsx / RegisterPage.tsx
-        DashboardPage.tsx        risk status + recent activity + quick log actions
-        LogSeizurePage.tsx / EditSeizurePage.tsx
-        LogContextPage.tsx       daily context form 
-        EditContextPage.tsx
-        ActivityPage.tsx         full diary list with filters
-        DoctorReportPage.tsx     Insights: date range picker live stats CSV download
-        ProfilePage.tsx          Safety: diagnosis emergency contact danger zone (delete account)
-    components/
-        layout/                  AppShell TopAppBar BottomNav SideNav 
-        dashboard/                RiskStatusCard ActivityTimeline QuickLogActions
-        diary/                    DiaryEntryCard FilterBar
-        ui/                       Button TextField ToggleRow Chip SleepSlider StressSelector
-                                MetricCard RiskBadge Icons
-
-Limitations:
-    the prediction is not 100% accurate and it cants detect the seizure before happening in real time
-    since this require around the clock user info like blood presure heart rate ...... it can only try
-    to predict the risk of a seizure happening based on medication sleep and stress
 
 Team:
     Elias Benfridja
-
-Thank you for reading and good luck to all participants
